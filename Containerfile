@@ -56,8 +56,8 @@ COPY container-entrypoint.sh Containerfile /
 COPY --from=builder /usr/lib/ruby/gems /usr/lib/ruby/gems
 
 RUN mkdir -p /etc/puppetlabs/r10k /opt/puppetlabs/bin /opt/puppetlabs/puppet/cache/r10k /etc/puppetlabs/code/environments /home/puppet/.ssh \
-    && ln -s "/usr/lib/ruby/gems/3.4.0/gems/r10k-${RUBYGEM_R10K}/bin/r10k" /usr/local/bin/r10k \
-    && ln -s "/usr/lib/ruby/gems/3.4.0/gems/openvox-${RUBYGEM_OPENVOX}/bin/puppet" /opt/puppetlabs/bin/puppet \
+    && ln -s "$(ruby -rrubygems -e 'puts Gem.bin_path("r10k", "r10k", ARGV.fetch(0))' "${RUBYGEM_R10K}")" /usr/local/bin/r10k \
+    && ln -s "$(ruby -rrubygems -e 'puts Gem.bin_path("openvox", "puppet", ARGV.fetch(0))' "${RUBYGEM_OPENVOX}")" /opt/puppetlabs/bin/puppet \
     && chmod +x /container-entrypoint.sh /container-entrypoint.d/*.sh
 
 #  get git to not complain about the volume being owned by a different user
