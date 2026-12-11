@@ -1,12 +1,20 @@
-ARG RUBYGEM_R10K=5.0.0
-ARG RUBYGEM_OPENVOX=8.21.1
 
-FROM docker.io/library/alpine:3.24 AS builder
+# renovate: datasource=rubygems depName=r10k
+ARG RUBYGEM_R10K=5.0.3
+# renovate: datasource=rubygems depName=openvox
+ARG RUBYGEM_OPENVOX=9.5.0
+
+FROM docker.io/library/alpine:3.25 AS builder
 ARG RUBYGEM_R10K
 ARG RUBYGEM_OPENVOX
 
 WORKDIR /build
-RUN apk add --no-cache gcc make musl-dev ruby-dev
+RUN apk add --no-cache \
+    gcc \
+    libffi-dev \
+    make \
+    musl-dev \
+    ruby-dev
 
 RUN gem install --no-doc r10k:"${RUBYGEM_R10K}" \
     && gem install --no-doc openvox:"${RUBYGEM_OPENVOX}" \
@@ -14,7 +22,7 @@ RUN gem install --no-doc r10k:"${RUBYGEM_R10K}" \
 
 ###############################################################################
 
-FROM docker.io/library/alpine:3.24
+FROM docker.io/library/alpine:3.25
 ARG RUBYGEM_R10K
 ARG RUBYGEM_OPENVOX
 
@@ -33,7 +41,14 @@ LABEL org.label-schema.maintainer="Voxpupuli Team <voxpupuli@groups.io>" \
       org.label-schema.version="$RUBYGEM_R10K"
 
 RUN apk update && apk upgrade \
-    && apk add --no-cache git libssh2 musl openssh-client ruby ruby-rugged curl \
+    && apk add --no-cache \
+       curl \
+       git \
+       libssh2 \
+       musl \
+       openssh-client \
+       ruby \
+       ruby-rugged \
     && rm /var/cache/apk/*
 
 COPY container-entrypoint.d /container-entrypoint.d
