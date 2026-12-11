@@ -24,3 +24,42 @@
     - 'docker.io/voxpupuli/r10k:${{ matrix.rubygem_r10k }}-latest'
     - 'docker.io/voxpupuli/r10k:latest'
   dockerhub_repository: voxpupuli/r10k
+.github/renovate.jsonc:
+  renovate_custom_managers:
+    - customType: regex
+      datasourceTemplate: rubygems
+      managerFilePatterns:
+        - /build_versions.yaml/
+      matchStrings:
+        - "rubygem_(?<depName>[a-z0-9_-]+):\\s+'(?<currentValue>\\d+\\.\\d+\\.\\d+)'"
+    - customType: regex
+      datasourceTemplate: rubygems
+      versioningTemplate: ruby
+      managerFilePatterns:
+        - /Containerfile/
+      matchStrings:
+        - >-
+          #\s*renovate:\s*depName=(?<depName>[a-zA-Z0-9_-]+)\s+datasource=rubygems\s*\n\s*ENV\s+RUBYGEM_[A-Z0-9_-]+=\$\{RUBYGEM_[A-Z0-9_-]+:-?(?<currentValue>[^}\n]+)\}
+    - customType: regex
+      datasourceTemplate: rubygems
+      versioningTemplate: ruby
+      managerFilePatterns:
+        - /build_platforms.yaml/
+      matchStrings:
+        - >-
+          #\s*renovate:\s*depName=(?<depName>[a-zA-Z0-9_-]+)\s+datasource=rubygems\s*\n\s*(?<key>openvox_version):\s*'(?<currentValue>[^']+)'
+    - customType: regex
+      datasourceTemplate: github-release-attachments
+      depNameTemplate: aptible/supercronic
+      versioningTemplate: semver
+      managerFilePatterns:
+        - /Containerfile/
+      matchStrings:
+        - >-
+          ARG SUPERCRONIC_(?:AMD64|ARM64)_VERSION=(?<currentValue>v[0-9.]+)\s+ARG SUPERCRONIC_(?:AMD64|ARM64)_SHA256=(?<currentDigest>[a-f0-9]{64})
+  renovate_package_rules:
+    - matchDatasources:
+        - github-release-attachments
+      matchPackageNames:
+        - aptible/supercronic
+      groupName: Supercronic
