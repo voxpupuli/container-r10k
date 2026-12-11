@@ -48,18 +48,3 @@
       matchStrings:
         - >-
           #\s*renovate:\s*depName=(?<depName>[a-zA-Z0-9_-]+)\s+datasource=rubygems\s*\n\s*(?<key>openvox_version):\s*'(?<currentValue>[^']+)'
-    - customType: regex
-      datasourceTemplate: github-release-attachments
-      depNameTemplate: aptible/supercronic
-      versioningTemplate: semver
-      managerFilePatterns:
-        - /Containerfile/
-      matchStrings:
-        - >-
-          ARG SUPERCRONIC_(?:AMD64|ARM64)_VERSION=(?<currentValue>v[0-9.]+)\s+ARG SUPERCRONIC_(?:AMD64|ARM64)_SHA256=(?<currentDigest>[a-f0-9]{64})
-  renovate_package_rules:
-    - matchDatasources:
-        - github-release-attachments
-      matchPackageNames:
-        - aptible/supercronic
-      groupName: Supercronic

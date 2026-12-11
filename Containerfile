@@ -49,6 +49,7 @@ RUN apk update && apk upgrade \
        openssh-client \
        ruby \
        ruby-rugged \
+       supercronic \
     && rm /var/cache/apk/*
 
 COPY container-entrypoint.d /container-entrypoint.d
@@ -72,39 +73,6 @@ RUN chgrp -R 0 /etc/puppetlabs /opt/puppetlabs/puppet/cache /home/puppet \
     && chmod -R g=u /etc/puppetlabs /opt/puppetlabs/puppet/cache /home/puppet \
     && find /etc/puppetlabs /opt/puppetlabs/puppet/cache /home/puppet -type d -exec chmod g+s {} + \
     && chmod g=u /etc/passwd
-
-# Keep each release version next to its checksum for Renovate.
-ARG SUPERCRONIC_AMD64_VERSION=v0.2.45
-ARG SUPERCRONIC_AMD64_SHA256=bb6da5af8d5547c9a5cbb4cf58d9f5541f0433df2188bfe4f1a54b04ad253db6
-ARG SUPERCRONIC_ARM64_VERSION=v0.2.45
-ARG SUPERCRONIC_ARM64_SHA256=c0f21174f7bb3c80a9b33567ba0cfbeb3e51e765fe9808267ba72a1ac88c3dba
-ARG SUPERCRONIC_BASE_URL=https://github.com/aptible/supercronic/releases/download
-ARG TARGETARCH
-
-RUN set -eux; \
-    ARCH="${TARGETARCH:-$(uname -m)}"; \
-    case "${ARCH}" in \
-      amd64|x86_64) \
-        SUPERCRONIC_BIN="supercronic-linux-amd64"; \
-        SUPERCRONIC_VERSION="${SUPERCRONIC_AMD64_VERSION}"; \
-        SUPERCRONIC_SHA256="${SUPERCRONIC_AMD64_SHA256}"; \
-        ;; \
-      arm64|aarch64) \
-        SUPERCRONIC_BIN="supercronic-linux-arm64"; \
-        SUPERCRONIC_VERSION="${SUPERCRONIC_ARM64_VERSION}"; \
-        SUPERCRONIC_SHA256="${SUPERCRONIC_ARM64_SHA256}"; \
-        ;; \
-      *) \
-        echo "Unsupported architecture: ${ARCH}"; \
-        exit 1; \
-        ;; \
-    esac; \
-    curl -fsSL --retry 3 \
-        -o /usr/local/bin/supercronic \
-        "${SUPERCRONIC_BASE_URL}/${SUPERCRONIC_VERSION}/${SUPERCRONIC_BIN}"; \
-    printf '%s  %s\n' "${SUPERCRONIC_SHA256}" /usr/local/bin/supercronic \
-        | sha256sum -c -; \
-    chmod 0755 /usr/local/bin/supercronic
 
 # Keep HOME and runtime-generated passwd entry by podman aligned.
 WORKDIR /home/puppet
