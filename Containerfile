@@ -1,12 +1,20 @@
-ARG RUBYGEM_R10K=5.0.0
-ARG RUBYGEM_OPENVOX=8.21.1
 
-FROM docker.io/library/alpine:3.24 AS builder
+# renovate: datasource=rubygems depName=r10k
+ARG RUBYGEM_R10K=5.0.3
+# renovate: datasource=rubygems depName=openvox
+ARG RUBYGEM_OPENVOX=9.5.0
+
+FROM docker.io/library/alpine:3.25 AS builder
 ARG RUBYGEM_R10K
 ARG RUBYGEM_OPENVOX
 
 WORKDIR /build
-RUN apk add --no-cache gcc make musl-dev ruby-dev
+RUN apk add --no-cache \
+    gcc \
+    libffi-dev \
+    make \
+    musl-dev \
+    ruby-dev
 
 RUN gem install --no-doc r10k:"${RUBYGEM_R10K}" \
     && gem install --no-doc openvox:"${RUBYGEM_OPENVOX}" \
@@ -14,7 +22,7 @@ RUN gem install --no-doc r10k:"${RUBYGEM_R10K}" \
 
 ###############################################################################
 
-FROM docker.io/library/alpine:3.24
+FROM docker.io/library/alpine:3.25
 ARG RUBYGEM_R10K
 ARG RUBYGEM_OPENVOX
 
@@ -33,7 +41,15 @@ LABEL org.label-schema.maintainer="Voxpupuli Team <voxpupuli@groups.io>" \
       org.label-schema.version="$RUBYGEM_R10K"
 
 RUN apk update && apk upgrade \
-    && apk add --no-cache git libssh2 musl openssh-client ruby ruby-rugged curl \
+    && apk add --no-cache \
+       curl \
+       git \
+       libssh2 \
+       musl \
+       openssh-client \
+       ruby \
+       ruby-rugged \
+       supercronic \
     && rm /var/cache/apk/*
 
 COPY container-entrypoint.d /container-entrypoint.d
@@ -41,8 +57,8 @@ COPY container-entrypoint.sh Containerfile /
 COPY --from=builder /usr/lib/ruby/gems /usr/lib/ruby/gems
 
 RUN mkdir -p /etc/puppetlabs/r10k /opt/puppetlabs/bin /opt/puppetlabs/puppet/cache/r10k /etc/puppetlabs/code/environments /home/puppet/.ssh \
-    && ln -s "/usr/lib/ruby/gems/3.4.0/gems/r10k-${RUBYGEM_R10K}/bin/r10k" /usr/local/bin/r10k \
-    && ln -s "/usr/lib/ruby/gems/3.4.0/gems/openvox-${RUBYGEM_OPENVOX}/bin/puppet" /opt/puppetlabs/bin/puppet \
+    && ln -s "$(ruby -rrubygems -e 'puts Gem.bin_path("r10k", "r10k", ARGV.fetch(0))' "${RUBYGEM_R10K}")" /usr/local/bin/r10k \
+    && ln -s "$(ruby -rrubygems -e 'puts Gem.bin_path("openvox", "puppet", ARGV.fetch(0))' "${RUBYGEM_OPENVOX}")" /opt/puppetlabs/bin/puppet \
     && chmod +x /container-entrypoint.sh /container-entrypoint.d/*.sh
 
 #  get git to not complain about the volume being owned by a different user
@@ -57,31 +73,6 @@ RUN chgrp -R 0 /etc/puppetlabs /opt/puppetlabs/puppet/cache /home/puppet \
     && chmod -R g=u /etc/puppetlabs /opt/puppetlabs/puppet/cache /home/puppet \
     && find /etc/puppetlabs /opt/puppetlabs/puppet/cache /home/puppet -type d -exec chmod g+s {} + \
     && chmod g=u /etc/passwd
-
-ARG SUPERCRONIC_VERSION=v0.2.45
-ARG SUPERCRONIC_BASE_URL=https://github.com/aptible/supercronic/releases/download
-
-RUN set -eux; \
-    ARCH="${TARGETARCH:-$(uname -m)}"; \
-    case "${ARCH}" in \
-      amd64|x86_64) \
-        SUPERCRONIC_BIN="supercronic-linux-amd64"; \
-        SUPERCRONIC_SHA1SUM="e894b193bea75a5ee644e700c59e30eedc804cf7"; \
-        ;; \
-      arm64|aarch64) \
-        SUPERCRONIC_BIN="supercronic-linux-arm64"; \
-        SUPERCRONIC_SHA1SUM="20ce6dace414a64f0632f4092d6d3745db6085ad"; \
-        ;; \
-      *) \
-        echo "Unsupported architecture: ${ARCH}"; \
-        exit 1; \
-        ;; \
-    esac; \
-    curl -fsSLO "${SUPERCRONIC_BASE_URL}/${SUPERCRONIC_VERSION}/${SUPERCRONIC_BIN}" \
-    && echo "${SUPERCRONIC_SHA1SUM}  ${SUPERCRONIC_BIN}" | sha1sum -c - \
-    && chmod +x "${SUPERCRONIC_BIN}" \
-    && mv "${SUPERCRONIC_BIN}" "/usr/local/bin/${SUPERCRONIC_BIN}" \
-    && ln -s "/usr/local/bin/${SUPERCRONIC_BIN}" /usr/local/bin/supercronic
 
 # Keep HOME and runtime-generated passwd entry by podman aligned.
 WORKDIR /home/puppet

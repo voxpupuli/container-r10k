@@ -24,3 +24,27 @@
     - 'docker.io/voxpupuli/r10k:${{ matrix.rubygem_r10k }}-latest'
     - 'docker.io/voxpupuli/r10k:latest'
   dockerhub_repository: voxpupuli/r10k
+.github/renovate.jsonc:
+  renovate_custom_managers:
+    - customType: regex
+      datasourceTemplate: rubygems
+      managerFilePatterns:
+        - /build_versions.yaml/
+      matchStrings:
+        - "rubygem_(?<depName>[a-z0-9_-]+):\\s+'(?<currentValue>\\d+\\.\\d+\\.\\d+)'"
+    - customType: regex
+      datasourceTemplate: rubygems
+      versioningTemplate: ruby
+      managerFilePatterns:
+        - /Containerfile/
+      matchStrings:
+        - >-
+          #\s*renovate:\s*depName=(?<depName>[a-zA-Z0-9_-]+)\s+datasource=rubygems\s*\n\s*ENV\s+RUBYGEM_[A-Z0-9_-]+=\$\{RUBYGEM_[A-Z0-9_-]+:-?(?<currentValue>[^}\n]+)\}
+    - customType: regex
+      datasourceTemplate: rubygems
+      versioningTemplate: ruby
+      managerFilePatterns:
+        - /build_platforms.yaml/
+      matchStrings:
+        - >-
+          #\s*renovate:\s*depName=(?<depName>[a-zA-Z0-9_-]+)\s+datasource=rubygems\s*\n\s*(?<key>openvox_version):\s*'(?<currentValue>[^']+)'
