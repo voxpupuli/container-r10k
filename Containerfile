@@ -73,6 +73,7 @@ RUN chgrp -R 0 /etc/puppetlabs /opt/puppetlabs/puppet/cache /home/puppet \
     && find /etc/puppetlabs /opt/puppetlabs/puppet/cache /home/puppet -type d -exec chmod g+s {} + \
     && chmod g=u /etc/passwd
 
+# renovate: datasource=github-releases depName=aptible/supercronic versioning=semver
 ARG SUPERCRONIC_VERSION=v0.2.45
 ARG SUPERCRONIC_BASE_URL=https://github.com/aptible/supercronic/releases/download
 
